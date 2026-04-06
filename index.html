@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="ForestFlow IMS — Sistem Manajemen Irigasi Hutan Tanaman Industri (HTI). Dashboard real-time monitoring kelembaban tanah, zona irigasi, cuaca, dan laporan otomatis.">
+<meta name="keywords" content="irigasi, HTI, hutan tanaman industri, monitoring, kelembaban tanah, ForestFlow">
+<meta name="author" content="ForestFlow IMS">
+<meta property="og:title" content="ForestFlow IMS — Sistem Manajemen Irigasi HTI">
+<meta property="og:description" content="Dashboard irigasi cerdas berbasis AI untuk Hutan Tanaman Industri">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#060d09">
+<title>ForestFlow IMS — Sistem Manajemen Irigasi HTI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg0:#060d09; --bg1:#0a1410; --bg2:#0e1c14; --bg3:#121f17;
+  --card:#0f1c14; --card2:#132019;
+  --border:#1a2e20; --border2:#223828;
+  --g1:#00e676; --g2:#00c853; --g3:#69f0ae;
+  --gdim:rgba(0,230,118,0.1); --gglow:rgba(0,230,118,0.2);
+  --amber:#ffab00; --ambdim:rgba(255,171,0,0.12);
+  --red:#ff3d00; --reddim:rgba(255,61,0,0.12);
+  --blue:#40c4ff; --bluedim:rgba(64,196,255,0.1);
+  --cyan:#00e5ff; --cyandim:rgba(0,229,255,0.08);
+  --text:#d4ead9; --text2:#6b8f72; --text3:#2e4a34;
+  --mono:'Space Mono',monospace;
+  --body:'Outfit',sans-serif;
+  --display:'Bebas Neue',sans-serif;
+  --r8:8px; --r12:12px; --r16:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg0);color:var(--text);font-family:var(--body);font-size:13px;display:flex;flex-direction:column;}
+
+/* Scanline overlay */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:9999;}
+
+/* ── TOPBAR ── */
+.topbar{height:52px;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--border);background:rgba(6,13,9,0.95);backdrop-filter:blur(10px);flex-shrink:0;gap:20px;z-index:100;}
+.logo-mark{font-family:var(--display);font-size:26px;letter-spacing:2px;color:var(--g1);line-height:1;}
+.logo-sub{font-family:var(--mono);font-size:9px;color:var(--text2);letter-spacing:.15em;margin-top:1px;}
+.topbar-divider{width:1px;height:28px;background:var(--border2);}
+.sys-status{display:flex;align-items:center;gap:8px;}
+.blink{width:8px;height:8px;border-radius:50%;background:var(--g1);box-shadow:0 0 8px var(--g1);animation:pulse 2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 8px var(--g1);}50%{box-shadow:0 0 16px var(--g1),0 0 24px rgba(0,230,118,0.3);}}
+.sys-label{font-family:var(--mono);font-size:10px;color:var(--g1);letter-spacing:.1em;}
+.topbar-meta{display:flex;gap:20px;margin-left:auto;align-items:center;}
+.meta-item{text-align:right;}
+.meta-val{font-family:var(--mono);font-size:12px;color:var(--text);letter-spacing:.05em;}
+.meta-key{font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;}
+.alert-pill{display:flex;align-items:center;gap:6px;background:var(--ambdim);border:1px solid rgba(255,171,0,.3);border-radius:100px;padding:4px 12px;font-family:var(--mono);font-size:10px;color:var(--amber);cursor:pointer;transition:.2s;}
+.alert-pill:hover{background:rgba(255,171,0,0.2);}
+.alert-dot{width:6px;height:6px;border-radius:50%;background:var(--amber);animation:pulse-amber 1.5s ease-in-out infinite;}
+@keyframes pulse-amber{0%,100%{opacity:1;}50%{opacity:0.4;}}
+
+/* ── MAIN LAYOUT ── */
+.main{flex:1;display:grid;grid-template-columns:260px 1fr 300px;overflow:hidden;}
+
+/* ── LEFT PANEL ── */
+.left-panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.panel-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+.ptab{flex:1;padding:10px 6px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-align:center;color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;transition:.2s;text-transform:uppercase;}
+.ptab.active{color:var(--g1);border-bottom-color:var(--g1);}
+.ptab:hover:not(.active){color:var(--text2);}
+.panel-body{flex:1;overflow-y:auto;padding:14px;}
+.panel-body::-webkit-scrollbar{width:3px;}
+.panel-body::-webkit-scrollbar-thumb{background:var(--border2);}
+
+/* section headers */
+.sec-hdr{font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--text3);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.sec-hdr::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r12);padding:12px;margin-bottom:10px;}
+.card:hover{border-color:var(--border2);}
+
+/* Weather block */
+.wx-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+.wx-cell{background:var(--bg3);border-radius:var(--r8);padding:8px;}
+.wx-label{font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:3px;}
+.wx-val{font-size:16px;font-weight:600;color:var(--text);}
+.wx-val.ok{color:var(--g1);}
+.wx-val.warn{color:var(--amber);}
+.wx-val.crit{color:var(--red);}
+.wx-big{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.wx-temp-main{font-family:var(--display);font-size:52px;color:var(--text);line-height:1;}
+.wx-temp-unit{font-size:18px;color:var(--text2);margin-top:8px;}
+.wx-icon-big{font-size:38px;}
+.wx-bar{height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden;}
+.wx-bar-fill{height:100%;border-radius:2px;transition:width .8s ease;}
+.wx-status-row{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 8px;background:var(--bg3);border-radius:6px;}
+.wx-status-text{font-size:10px;color:var(--text2);font-family:var(--mono);}
+
+/* Sensor list */
+.sensor-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r8);padding:10px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:.15s;}
+.sensor-card:hover{border-color:rgba(0,230,118,.3);background:var(--card2);}
+.sensor-card.warn{border-color:rgba(255,171,0,.3);}
+.sensor-card.crit{border-color:rgba(255,61,0,.4);background:rgba(255,61,0,.05);}
+.sensor-led{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.sensor-info{flex:1;min-width:0;}
+.sensor-id{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;}
+.sensor-name{font-size:11px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sensor-loc{font-size:10px;color:var(--text2);margin-top:1px;}
+.sensor-pct{font-family:var(--mono);font-size:14px;font-weight:700;}
+.moist-strip{height:3px;background:var(--border);border-radius:2px;margin-top:4px;overflow:hidden;}
+.moist-fill{height:100%;border-radius:2px;transition:width 1s;}
+
+/* ── CENTER MAP ── */
+.center-panel{display:flex;flex-direction:column;overflow:hidden;}
+.map-toolbar{height:42px;display:flex;align-items:center;padding:0 16px;gap:10px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--bg1);overflow-x:auto;}
+.map-toolbar::-webkit-scrollbar{height:0;}
+.map-tool-btn{font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:.15s;text-transform:uppercase;white-space:nowrap;flex-shrink:0;}
+.map-tool-btn:hover,.map-tool-btn.active{border-color:var(--g1);color:var(--g1);background:var(--gdim);}
+.map-tool-btn.danger{border-color:var(--red);color:var(--red);}
+.map-tool-btn.danger:hover{background:var(--reddim);}
+.map-sep{flex:1;min-width:4px;}
+.map-area{flex:1;position:relative;overflow:hidden;background:var(--bg1);}
+#map-canvas{width:100%;height:100%;display:block;}
+
+/* Bottom status bar */
+.map-statusbar{height:36px;display:flex;align-items:center;padding:0 16px;gap:16px;border-top:1px solid var(--border);background:var(--bg0);flex-shrink:0;}
+.sb-item{font-family:var(--mono);font-size:10px;color:var(--text2);display:flex;align-items:center;gap:6px;}
+.sb-dot{width:6px;height:6px;border-radius:50%;}
+.sb-val{color:var(--text);font-weight:700;}
+
+/* ── RIGHT PANEL ── */
+.right-panel{border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+
+/* Zone cards */
+.zone-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r12);padding:12px;margin-bottom:8px;cursor:pointer;transition:.15s;position:relative;overflow:hidden;}
+.zone-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;}
+.zone-card:hover{border-color:var(--border2);}
+.zone-card.active{border-color:rgba(0,230,118,.3);}
+.zone-card.active::before{background:var(--g1);}
+.zone-card.warn::before{background:var(--amber);}
+.zone-card.crit::before{background:var(--red);}
+.zone-hdr{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.zone-id{font-family:var(--display);font-size:22px;color:var(--text);letter-spacing:1px;line-height:1;}
+.zone-meta{flex:1;}
+.zone-name{font-size:12px;font-weight:600;color:var(--text);}
+.zone-sub{font-size:10px;color:var(--text2);font-family:var(--mono);}
+.zone-toggle{width:40px;height:22px;background:var(--border2);border-radius:11px;position:relative;cursor:pointer;border:none;transition:.2s;flex-shrink:0;}
+.zone-toggle.on{background:var(--g1);}
+.zone-toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.4);}
+.zone-toggle.on::after{transform:translateX(18px);}
+.zone-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.zs-cell{background:var(--bg3);border-radius:6px;padding:6px 8px;}
+.zs-label{font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;}
+.zs-val{font-size:13px;font-weight:600;margin-top:2px;}
+.zone-progress{margin-top:8px;}
+.zp-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.zp-label{font-size:10px;color:var(--text2);min-width:70px;}
+.zp-bar{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.zp-fill{height:100%;border-radius:3px;transition:width 1s;}
+.zp-val{font-family:var(--mono);font-size:10px;min-width:34px;text-align:right;}
+
+/* Schedule panel */
+.sch-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r8);margin-bottom:6px;}
+.sch-time{font-family:var(--display);font-size:20px;color:var(--g1);letter-spacing:1px;min-width:52px;}
+.sch-info{flex:1;}
+.sch-name{font-size:12px;font-weight:500;}
+.sch-detail{font-size:10px;color:var(--text2);font-family:var(--mono);margin-top:2px;}
+.sch-badge{font-size:9px;padding:2px 7px;border-radius:4px;font-family:var(--mono);font-weight:700;letter-spacing:.05em;}
+.badge-ok{background:var(--gdim);color:var(--g1);}
+.badge-warn{background:var(--ambdim);color:var(--amber);}
+.badge-off{background:var(--border);color:var(--text3);}
+.sch-tog{width:36px;height:20px;background:var(--border2);border-radius:10px;position:relative;cursor:pointer;border:none;transition:.2s;flex-shrink:0;}
+.sch-tog.on{background:var(--g2);}
+.sch-tog::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s;}
+.sch-tog.on::after{transform:translateX(16px);}
+
+/* Alerts */
+.alert-item{display:flex;gap:10px;padding:10px 12px;background:var(--card);border-left:3px solid;border-radius:0 var(--r8) var(--r8) 0;margin-bottom:6px;}
+.alert-item.crit{border-color:var(--red);background:rgba(255,61,0,.06);}
+.alert-item.warn{border-color:var(--amber);background:rgba(255,171,0,.06);}
+.alert-item.info{border-color:var(--blue);background:rgba(64,196,255,.05);}
+.alert-item.ok{border-color:var(--g1);background:var(--gdim);}
+.ai-icon{font-size:16px;flex-shrink:0;}
+.ai-msg{font-size:11px;color:var(--text);line-height:1.5;}
+.ai-time{font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:2px;}
+
+/* Log terminal */
+.log-terminal{background:var(--bg0);border:1px solid var(--border);border-radius:var(--r8);padding:10px;font-family:var(--mono);font-size:9px;line-height:1.9;max-height:160px;overflow-y:auto;color:var(--text2);}
+.log-terminal::-webkit-scrollbar{width:2px;}
+.log-terminal::-webkit-scrollbar-thumb{background:var(--border2);}
+.lt{color:var(--text3);}
+.lk{color:var(--g1);}
+.lw{color:var(--amber);}
+.le{color:var(--red);}
+.li{color:var(--blue);}
+
+/* Stats bar bottom */
+.stats-strip{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--border);background:var(--bg1);flex-shrink:0;}
+.stat-cell{padding:8px 14px;border-right:1px solid var(--border);display:flex;flex-direction:column;gap:2px;}
+.stat-cell:last-child{border-right:none;}
+.stat-label{font-size:9px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;}
+.stat-val{font-family:var(--display);font-size:22px;color:var(--text);letter-spacing:1px;line-height:1.1;}
+.stat-sub{font-size:9px;color:var(--text2);}
+.stat-val.ok{color:var(--g1);}
+.stat-val.warn{color:var(--amber);}
+
+/* Sliders */
+.slider-block{margin-bottom:10px;}
+.sl-row{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.sl-label{font-size:10px;color:var(--text2);min-width:90px;}
+input[type=range]{flex:1;-webkit-appearance:none;height:3px;background:var(--border2);border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--g1);box-shadow:0 0 6px var(--gglow);cursor:pointer;}
+.sl-val{font-family:var(--mono);font-size:10px;color:var(--g1);min-width:40px;text-align:right;}
+
+/* Pump status */
+.pump-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.pump-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r8);padding:8px 10px;}
+.pump-id{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;}
+.pump-status{font-size:11px;font-weight:600;margin-top:2px;}
+.pump-flow{font-family:var(--mono);font-size:12px;color:var(--text2);margin-top:3px;}
+
+/* NDVi mini chart */
+.ndvi-bars{display:flex;align-items:flex-end;gap:2px;height:36px;margin-top:6px;}
+.ndvi-bar{flex:1;border-radius:2px 2px 0 0;transition:height .5s;}
+
+/* Scrollbars */
+.panel-body::-webkit-scrollbar,.right-scroll::-webkit-scrollbar{width:3px;}
+.panel-body::-webkit-scrollbar-thumb,.right-scroll::-webkit-scrollbar-thumb{background:var(--border2);}
+.right-scroll{flex:1;overflow-y:auto;padding:14px;}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fade-up{animation:fadeUp .35s ease both;}
+
+/* Rain canvas overlay */
+#rain-canvas{position:absolute;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .8s;}
+#rain-canvas.active{opacity:1;}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:.2s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-box{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r16);padding:0;width:480px;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;transform:translateY(10px);transition:.2s;}
+.modal-overlay.open .modal-box{transform:translateY(0);}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-title{font-family:var(--display);font-size:20px;letter-spacing:1px;color:var(--g1);}
+.modal-close{width:28px;height:28px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;}
+.modal-close:hover{border-color:var(--red);color:var(--red);}
+.modal-body{overflow-y:auto;padding:16px 20px;flex:1;}
+.modal-body::-webkit-scrollbar{width:3px;}
+.modal-body::-webkit-scrollbar-thumb{background:var(--border2);}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-shrink:0;}
+
+/* Reminder items */
+.rem-item{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--border);border-radius:var(--r8);margin-bottom:6px;}
+.rem-time{font-family:var(--display);font-size:18px;color:var(--g1);min-width:48px;letter-spacing:1px;}
+.rem-info{flex:1;}
+.rem-msg{font-size:11px;font-weight:500;color:var(--text);}
+.rem-detail{font-size:10px;color:var(--text2);font-family:var(--mono);margin-top:2px;}
+.rem-del{width:24px;height:24px;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-size:11px;}
+.rem-del:hover{border-color:var(--red);color:var(--red);}
+
+/* Input fields */
+.ff-input{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;font-family:var(--mono);font-size:11px;color:var(--text);width:100%;outline:none;}
+.ff-input:focus{border-color:var(--g1);}
+.ff-select{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;font-family:var(--mono);font-size:11px;color:var(--text);outline:none;cursor:pointer;width:100%;}
+.ff-select:focus{border-color:var(--g1);}
+.ff-label{font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px;}
+.ff-group{margin-bottom:12px;}
+.ff-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.btn-primary{padding:8px 18px;background:var(--g2);border:none;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;color:#060d09;cursor:pointer;transition:.15s;}
+.btn-primary:hover{background:var(--g1);}
+.btn-secondary{padding:8px 18px;background:transparent;border:1px solid var(--border2);border-radius:6px;font-family:var(--mono);font-size:10px;color:var(--text2);cursor:pointer;transition:.15s;}
+.btn-secondary:hover{border-color:var(--text2);color:var(--text);}
+.btn-danger{padding:8px 18px;background:transparent;border:1px solid rgba(255,61,0,.4);border-radius:6px;font-family:var(--mono);font-size:10px;color:var(--red);cursor:pointer;transition:.15s;}
+.btn-danger:hover{background:var(--reddim);}
+
+/* Toast notification */
+.notif-toast{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid var(--g1);border-radius:var(--r12);padding:12px 16px;min-width:280px;max-width:340px;z-index:2000;transform:translateX(120%);transition:.35s cubic-bezier(.34,1.56,.64,1);box-shadow:0 4px 24px rgba(0,0,0,.4);}
+.notif-toast.show{transform:translateX(0);}
+.notif-toast.warn{border-color:var(--amber);}
+.notif-toast.crit{border-color:var(--red);}
+.nt-header{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.nt-icon{font-size:14px;}
+.nt-title{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--g1);letter-spacing:.1em;}
+.notif-toast.warn .nt-title{color:var(--amber);}
+.notif-toast.crit .nt-title{color:var(--red);}
+.nt-msg{font-size:11px;color:var(--text);line-height:1.5;}
+.nt-time{font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:4px;}
+
+/* Notif permission banner */
+.notif-banner{display:none;align-items:center;gap:10px;padding:6px 16px;background:var(--ambdim);border-bottom:1px solid rgba(255,171,0,.2);flex-shrink:0;}
+.notif-banner.show{display:flex;}
+</style>
+</head>
+<body>
+
+<!-- NOTIF PERMISSION BANNER -->
+<div class="notif-banner" id="notif-banner">
+  <span style="font-size:13px">🔔</span>
+  <span style="font-size:11px;color:var(--amber);font-family:var(--mono);">Aktifkan notifikasi browser untuk menerima reminder penyiram & laporan sistem</span>
+  <button class="btn-primary" style="padding:4px 12px;font-size:9px;margin-left:auto;" onclick="requestNotifPermission()">AKTIFKAN</button>
+  <button class="btn-secondary" style="padding:4px 10px;font-size:9px;" onclick="document.getElementById('notif-banner').classList.remove('show')">Nanti</button>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div style="flex-shrink:0;">
+    <div class="logo-mark">FORESTFLOW</div>
+    <div class="logo-sub">INDUSTRIAL FOREST IRRIGATION MANAGEMENT SYSTEM v3.2</div>
+  </div>
+  <div class="topbar-divider"></div>
+  <div class="sys-status"><div class="blink"></div><div class="sys-label">ALL SYSTEMS NOMINAL</div></div>
+  <div class="topbar-divider"></div>
+  <div style="font-family:var(--mono);font-size:9px;color:var(--text2);flex-shrink:0;">LOKASI: <span style="color:var(--text)">Kalimantan Tengah — Blok HTI-07</span></div>
+  <div class="topbar-meta">
+    <div class="alert-pill" onclick="showTab('right','alerts')">
+      <div class="alert-dot"></div>
+      <span id="alert-count">3 ALERT</span>
+    </div>
+    <div class="topbar-divider"></div>
+    <div class="meta-item"><div class="meta-val" id="clock">--:--:--</div><div class="meta-key">WIB</div></div>
+    <div class="topbar-divider"></div>
+    <div class="meta-item"><div class="meta-val" id="top-water">0 m³</div><div class="meta-key">Air Hari Ini</div></div>
+    <div class="topbar-divider"></div>
+    <div class="meta-item"><div class="meta-val ok" id="top-zones">3/12</div><div class="meta-key">Zona Aktif</div></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="panel-tabs">
+      <div class="ptab active" onclick="showTab('left','weather')" id="ltab-weather">CUACA</div>
+      <div class="ptab" onclick="showTab('left','sensors')" id="ltab-sensors">SENSOR</div>
+      <div class="ptab" onclick="showTab('left','pumps')" id="ltab-pumps">POMPA</div>
+      <div class="ptab" onclick="showTab('left','config')" id="ltab-config">CONFIG</div>
+    </div>
+
+    <!-- Weather Tab -->
+    <div class="panel-body" id="lpanel-weather">
+      <div class="sec-hdr">Cuaca Real-time</div>
+      <div class="card fade-up">
+        <div class="wx-big">
+          <div>
+            <div style="font-size:10px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em;margin-bottom:4px;">SUHU UDARA</div>
+            <div style="display:flex;align-items:baseline;gap:4px;">
+              <div class="wx-temp-main" id="wx-temp">32</div>
+              <div class="wx-temp-unit">°C</div>
+            </div>
+            <div style="font-size:11px;color:var(--text2);margin-top:4px;" id="wx-desc">Cerah berawan</div>
+          </div>
+          <div class="wx-icon-big" id="wx-icon">☀️</div>
+        </div>
+        <div class="wx-bar"><div class="wx-bar-fill" id="wx-rain-bar" style="width:20%;background:var(--blue)"></div></div>
+        <div style="font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:4px;">PELUANG HUJAN</div>
+        <div class="wx-grid">
+          <div class="wx-cell"><div class="wx-label">Kelembaban</div><div class="wx-val" id="wx-humid">68%</div></div>
+          <div class="wx-cell"><div class="wx-label">Angin</div><div class="wx-val" id="wx-wind">14 km/h</div></div>
+          <div class="wx-cell"><div class="wx-label">Hujan</div><div class="wx-val ok" id="wx-rain">20%</div></div>
+          <div class="wx-cell"><div class="wx-label">UV Index</div><div class="wx-val warn">8</div></div>
+          <div class="wx-cell"><div class="wx-label">Evapotranspirasi</div><div class="wx-val" id="wx-et">5.2 mm</div></div>
+          <div class="wx-cell"><div class="wx-label">Titik Embun</div><div class="wx-val" id="wx-dew">21°C</div></div>
+        </div>
+        <div class="wx-status-row" id="wx-auto-status">
+          <div style="width:6px;height:6px;border-radius:50%;background:var(--g1);flex-shrink:0;"></div>
+          <div class="wx-status-text" id="wx-auto-msg">Kondisi optimal — irigasi aktif sesuai jadwal</div>
+        </div>
+      </div>
+
+      <div class="sec-hdr">Prakiraan 6 Jam</div>
+      <div class="card fade-up">
+        <div style="display:flex;justify-content:space-between;" id="wx-forecast"></div>
+      </div>
+
+      <div class="sec-hdr">Indeks Kekeringan (SPI)</div>
+      <div class="card fade-up">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <div style="font-size:11px;color:var(--text2)">Standardized Precipitation Index</div>
+          <div style="font-family:var(--mono);font-size:13px;color:var(--amber)" id="spi-val">-0.8</div>
+        </div>
+        <div style="display:flex;align-items:center;height:12px;background:linear-gradient(90deg,#ff3d00,#ffab00,#00e676,#40c4ff);border-radius:6px;position:relative;margin-bottom:4px;">
+          <div style="position:absolute;width:10px;height:10px;background:#fff;border-radius:50%;border:2px solid #000;left:calc(42% - 5px);box-shadow:0 0 4px rgba(0,0,0,.5);" id="spi-marker"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;font-family:var(--mono);color:var(--text3);">
+          <span>SANGAT KERING</span><span>NORMAL</span><span>BASAH</span>
+        </div>
+      </div>
+
+      <div class="sec-hdr">NDVI Tutupan Vegetasi</div>
+      <div class="card fade-up">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <div style="font-size:11px;color:var(--text2)">Rata-rata Blok HTI-07</div>
+          <div style="font-family:var(--mono);font-size:14px;color:var(--g1)" id="ndvi-val">0.72</div>
+        </div>
+        <div class="ndvi-bars" id="ndvi-bars"></div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;font-family:var(--mono);color:var(--text3);margin-top:4px;">
+          <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sensors Tab -->
+    <div class="panel-body" id="lpanel-sensors" style="display:none">
+      <div class="sec-hdr">Sensor Kelembaban Tanah</div>
+      <div id="sensor-list"></div>
+      <div class="sec-hdr">Sensor Kualitas Air</div>
+      <div id="water-quality"></div>
+    </div>
+
+    <!-- Pumps Tab -->
+    <div class="panel-body" id="lpanel-pumps" style="display:none">
+      <div class="sec-hdr">Status Pompa & Aktuator</div>
+      <div id="pump-list"></div>
+      <div class="sec-hdr">Tekanan Jaringan Pipa</div>
+      <div class="card fade-up">
+        <div id="pipe-pressure"></div>
+      </div>
+      <div class="sec-hdr">Konsumsi Daya</div>
+      <div class="card fade-up">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;" id="power-stats"></div>
+      </div>
+    </div>
+
+    <!-- Config Tab -->
+    <div class="panel-body" id="lpanel-config" style="display:none">
+      <div class="sec-hdr">Threshold Otomatis</div>
+      <div class="card fade-up">
+        <div class="slider-block" id="config-sliders"></div>
+      </div>
+      <div class="sec-hdr">Mode Operasi</div>
+      <div class="card fade-up" id="op-modes"></div>
+      <div class="sec-hdr">Efisiensi Target</div>
+      <div class="card fade-up" id="efficiency-settings"></div>
+    </div>
+  </div>
+
+  <!-- CENTER MAP -->
+  <div class="center-panel">
+    <div class="map-toolbar">
+      <button class="map-tool-btn active" onclick="setMapView('zone')" id="mv-zone">ZONA</button>
+      <button class="map-tool-btn" onclick="setMapView('moisture')" id="mv-moisture">KELEMBABAN</button>
+      <button class="map-tool-btn" onclick="setMapView('ndvi')" id="mv-ndvi">NDVI</button>
+      <button class="map-tool-btn" onclick="setMapView('pipe')" id="mv-pipe">JARINGAN PIPA</button>
+      <div class="map-sep"></div>
+      <button class="map-tool-btn" onclick="siramSemua()">💧 SIRAM SEMUA</button>
+      <button class="map-tool-btn" onclick="stopSemua()">■ STOP SEMUA</button>
+      <button class="map-tool-btn" onclick="simulateRain()">🌧 SIM HUJAN</button>
+      <button class="map-tool-btn danger" onclick="emergencyStop()">⚠ EMERGENCY</button>
+      <div class="map-sep"></div>
+      <button class="map-tool-btn" onclick="openReminder()" style="border-color:rgba(0,229,255,.4);color:var(--cyan)">🔔 REMINDER</button>
+      <button class="map-tool-btn" onclick="openReport()" style="border-color:rgba(255,171,0,.4);color:var(--amber)">📋 LAPORAN</button>
+    </div>
+    <div class="map-area">
+      <canvas id="map-canvas"></canvas>
+      <canvas id="rain-canvas"></canvas>
+    </div>
+    <div class="stats-strip">
+      <div class="stat-cell"><div class="stat-label">Air Terpakai</div><div class="stat-val ok" id="s-water">0</div><div class="stat-sub">m³ hari ini</div></div>
+      <div class="stat-cell"><div class="stat-label">Zona Aktif</div><div class="stat-val" id="s-zones">3/12</div><div class="stat-sub">zona irigasi</div></div>
+      <div class="stat-cell"><div class="stat-label">Area Irigasi</div><div class="stat-val" id="s-area">1.840</div><div class="stat-sub">hektar aktif</div></div>
+      <div class="stat-cell"><div class="stat-label">Hemat Air</div><div class="stat-val ok" id="s-save">38%</div><div class="stat-sub">vs konvensional</div></div>
+      <div class="stat-cell"><div class="stat-label">Next Schedule</div><div class="stat-val" id="s-next">05:30</div><div class="stat-sub" id="s-next-sub">Zona A+B+C</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-tabs">
+      <div class="ptab active" onclick="showTab('right','zones')" id="rtab-zones">ZONA</div>
+      <div class="ptab" onclick="showTab('right','schedule')" id="rtab-schedule">JADWAL</div>
+      <div class="ptab" onclick="showTab('right','alerts')" id="rtab-alerts">ALERT</div>
+      <div class="ptab" onclick="showTab('right','log')" id="rtab-log">LOG</div>
+    </div>
+
+    <div class="right-scroll" id="rpanel-zones">
+      <div class="sec-hdr">12 Zona Irigasi HTI</div>
+      <div id="zone-cards"></div>
+    </div>
+
+    <div class="right-scroll" id="rpanel-schedule" style="display:none">
+      <div class="sec-hdr">Jadwal Irigasi</div>
+      <div id="schedule-list"></div>
+      <div class="sec-hdr" style="margin-top:12px;">Pengaturan Jadwal</div>
+      <div class="card" id="schedule-config"></div>
+    </div>
+
+    <div class="right-scroll" id="rpanel-alerts" style="display:none">
+      <div class="sec-hdr">Alert & Notifikasi</div>
+      <div id="alert-list"></div>
+    </div>
+
+    <div class="right-scroll" id="rpanel-log" style="display:none">
+      <div class="sec-hdr">Log Sistem</div>
+      <div class="log-terminal" id="log-terminal"></div>
+      <div class="sec-hdr" style="margin-top:12px;">Ringkasan Hari Ini</div>
+      <div class="card" id="daily-summary"></div>
+    </div>
+  </div>
+</div>
+
+<!-- REMINDER MODAL -->
+<div class="modal-overlay" id="modal-reminder">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🔔 REMINDER PENYIRAM</div>
+      <button class="modal-close" onclick="closeModal('modal-reminder')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sec-hdr">Tambah Reminder Baru</div>
+      <div class="ff-row" style="margin-bottom:10px;">
+        <div class="ff-group">
+          <div class="ff-label">Waktu</div>
+          <input type="time" class="ff-input" id="rem-time-input" value="05:30">
+        </div>
+        <div class="ff-group">
+          <div class="ff-label">Zona</div>
+          <select class="ff-select" id="rem-zone-input">
+            <option value="SEMUA">Semua Zona</option>
+            <option value="A">Zona A — Akasia Mangium</option>
+            <option value="B">Zona B — Akasia Krassikarpa</option>
+            <option value="C">Zona C — Ekaliptus Utara</option>
+            <option value="D">Zona D — Ekaliptus Selatan</option>
+            <option value="E">Zona E — Jabon Putih</option>
+            <option value="F">Zona F — Gmelina</option>
+            <option value="G">Zona G — Akasia G</option>
+            <option value="H">Zona H — Sengon Laut</option>
+            <option value="I">Zona I — Merbau</option>
+            <option value="J">Zona J — Nurseri</option>
+            <option value="K">Zona K — Riparian</option>
+            <option value="L">Zona L — Karet</option>
+          </select>
+        </div>
+      </div>
+      <div class="ff-group">
+        <div class="ff-label">Pesan / Catatan</div>
+        <input type="text" class="ff-input" id="rem-msg-input" placeholder="Contoh: Cek kelembaban zona D sebelum siram">
+      </div>
+      <div class="ff-row" style="margin-bottom:12px;">
+        <div class="ff-group">
+          <div class="ff-label">Tipe Notifikasi</div>
+          <select class="ff-select" id="rem-type-input">
+            <option value="siram">💧 Mulai Penyiraman</option>
+            <option value="cek">🔍 Cek Kondisi Zona</option>
+            <option value="pompa">⚙️ Periksa Pompa</option>
+            <option value="laporan">📋 Buat Laporan Harian</option>
+          </select>
+        </div>
+        <div class="ff-group">
+          <div class="ff-label">Pengulangan</div>
+          <select class="ff-select" id="rem-repeat-input">
+            <option value="sekali">Sekali</option>
+            <option value="harian" selected>Setiap Hari</option>
+            <option value="weekday">Sen-Jum</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;padding:10px;" onclick="addReminder()">+ TAMBAH REMINDER</button>
+      <div class="sec-hdr" style="margin-top:16px;">Reminder Aktif</div>
+      <div id="reminder-list"></div>
+      <div class="sec-hdr" style="margin-top:16px;">Status Notifikasi Browser</div>
+      <div class="card" id="notif-status-card"></div>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-overlay" id="modal-report">
+  <div class="modal-box" style="width:520px;">
+    <div class="modal-header">
+      <div class="modal-title">📋 LAPORAN SISTEM</div>
+      <button class="modal-close" onclick="closeModal('modal-report')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sec-hdr">Ringkasan Hari Ini</div>
+      <div id="report-summary"></div>
+      <div class="sec-hdr" style="margin-top:14px;">Status Zona</div>
+      <div id="report-zones"></div>
+      <div class="sec-hdr" style="margin-top:14px;">Alert & Kejadian</div>
+      <div id="report-alerts"></div>
+      <div class="sec-hdr" style="margin-top:14px;">Kirim / Ekspor</div>
+      <div class="card">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">Pilih format dan metode pengiriman laporan.</div>
+        <div class="ff-row" style="margin-bottom:10px;">
+          <div class="ff-group">
+            <div class="ff-label">Format</div>
+            <select class="ff-select" id="rpt-format">
+              <option value="text">📝 Teks Ringkas (WhatsApp/SMS)</option>
+              <option value="detail">📊 Detail Lengkap</option>
+              <option value="csv">📂 Data CSV</option>
+            </select>
+          </div>
+          <div class="ff-group">
+            <div class="ff-label">Jadwal Otomatis</div>
+            <select class="ff-select" id="rpt-auto">
+              <option value="manual">Manual saja</option>
+              <option value="harian">Setiap hari 18:00</option>
+              <option value="pagi">Setiap pagi 07:00</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary" onclick="downloadReport()" style="flex:1">⬇ DOWNLOAD LAPORAN</button>
+          <button class="btn-secondary" onclick="copyReportWA()" style="flex:1">📱 SALIN KE WHATSAPP</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATION TOAST -->
+<div class="notif-toast" id="notif-toast">
+  <div class="nt-header">
+    <span class="nt-icon" id="nt-icon">💧</span>
+    <span class="nt-title" id="nt-title">REMINDER IRIGASI</span>
+  </div>
+  <div class="nt-msg" id="nt-msg">Saatnya menyiram zona A+B+C</div>
+  <div class="nt-time" id="nt-time">05:30 WIB · ForestFlow IMS</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// RAIN ANIMATION
+// ═══════════════════════════════════════════════════════
+let rainDrops=[], rainAnimId=null, isRaining=false;
+function initRainDrops(canvas){
+  rainDrops=[];
+  for(let i=0;i<200;i++) rainDrops.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,len:8+Math.random()*14,speed:6+Math.random()*8,opacity:0.2+Math.random()*0.5,angle:0.15});
+}
+function drawRain(){
+  const canvas=document.getElementById('rain-canvas');
+  const parent=canvas.parentElement.getBoundingClientRect();
+  canvas.width=parent.width; canvas.height=parent.height;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='rgba(10,25,40,0.18)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  rainDrops.forEach(d=>{
+    ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x+d.angle*d.len,d.y+d.len);
+    ctx.strokeStyle=`rgba(100,180,255,${d.opacity})`; ctx.lineWidth=0.8; ctx.stroke();
+    d.y+=d.speed; d.x+=d.angle*d.speed*0.3;
+    if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width;}
+    if(d.x>canvas.width)d.x=0;
+  });
+  if(isRaining) rainAnimId=requestAnimationFrame(drawRain);
+}
+function startRainAnim(){
+  isRaining=true;
+  const canvas=document.getElementById('rain-canvas');
+  canvas.classList.add('active');
+  initRainDrops(canvas); drawRain();
+}
+function stopRainAnim(){
+  isRaining=false;
+  const canvas=document.getElementById('rain-canvas');
+  canvas.classList.remove('active');
+  if(rainAnimId) cancelAnimationFrame(rainAnimId);
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+// ═══════════════════════════════════════════════════════
+// NOTIFICATION & REMINDER SYSTEM
+// ═══════════════════════════════════════════════════════
+let REMINDERS=[
+  {id:1,time:'05:30',zone:'SEMUA',msg:'Irigasi pagi utama — Zona A+B+C+D',type:'siram',repeat:'harian',active:true},
+  {id:2,time:'10:00',zone:'J',msg:'Drip nurseri harian',type:'siram',repeat:'harian',active:true},
+  {id:3,time:'16:00',zone:'SEMUA',msg:'Cek kondisi semua pompa sore',type:'pompa',repeat:'harian',active:true},
+  {id:4,time:'18:00',zone:'SEMUA',msg:'Kirim laporan harian ke admin',type:'laporan',repeat:'harian',active:true},
+];
+let reminderIdCounter=5, toastQueue=[], toastShowing=false;
+
+function requestNotifPermission(){
+  if(!('Notification' in window)){showToast('info','📵','INFO','Browser ini tidak mendukung notifikasi.','');return;}
+  Notification.requestPermission().then(perm=>{
+    document.getElementById('notif-banner').classList.remove('show');
+    if(perm==='granted'){showToast('ok','🔔','NOTIFIKASI AKTIF','Reminder akan muncul di browser Anda.','');addLog('k','[OK] Notifikasi browser diaktifkan');}
+    else{showToast('warn','⚠','DITOLAK','Izin notifikasi ditolak. Gunakan toast di layar.','');}
+    renderReminderNotifStatus();
+  });
+}
+function sendBrowserNotif(title,body){
+  if(Notification.permission==='granted') new Notification('ForestFlow IMS — '+title,{body,tag:'forestflow'});
+}
+function showToast(type,icon,title,msg,time){
+  toastQueue.push({type,icon,title,msg,time:time||new Date().toLocaleTimeString('id-ID')+' WIB'});
+  if(!toastShowing) processToastQueue();
+}
+function processToastQueue(){
+  if(toastQueue.length===0){toastShowing=false;return;}
+  toastShowing=true;
+  const t=toastQueue.shift();
+  const el=document.getElementById('notif-toast');
+  el.className='notif-toast '+(t.type==='warn'?'warn':t.type==='crit'?'crit':'');
+  document.getElementById('nt-icon').textContent=t.icon;
+  document.getElementById('nt-title').textContent=t.title;
+  document.getElementById('nt-msg').textContent=t.msg;
+  document.getElementById('nt-time').textContent=t.time;
+  setTimeout(()=>el.classList.add('show'),50);
+  setTimeout(()=>{el.classList.remove('show');setTimeout(()=>processToastQueue(),400);},4500);
+}
+function checkReminders(){
+  const now=new Date();
+  const hhmm=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  if(now.getSeconds()!==0)return;
+  REMINDERS.filter(r=>r.active&&r.time===hhmm).forEach(r=>{
+    const icons={siram:'💧',cek:'🔍',pompa:'⚙️',laporan:'📋'};
+    const titles={siram:'REMINDER SIRAM',cek:'CEK KONDISI',pompa:'PERIKSA POMPA',laporan:'LAPORAN HARIAN'};
+    const ic=icons[r.type]||'🔔', ti=titles[r.type]||'REMINDER';
+    const zoneLabel=r.zone==='SEMUA'?'Semua Zona':'Zona '+r.zone;
+    showToast('ok',ic,ti,r.msg+' — '+zoneLabel,hhmm+' WIB');
+    sendBrowserNotif(ti,r.msg+' — '+zoneLabel);
+    addLog('i',`[REMINDER] ${ti}: ${r.msg}`);
+    if(r.type==='laporan') setTimeout(()=>generateAutoReport(),1000);
+  });
+}
+function addReminder(){
+  const time=document.getElementById('rem-time-input').value;
+  const zone=document.getElementById('rem-zone-input').value;
+  const msg=document.getElementById('rem-msg-input').value||'Reminder irigasi';
+  const type=document.getElementById('rem-type-input').value;
+  const repeat=document.getElementById('rem-repeat-input').value;
+  REMINDERS.push({id:reminderIdCounter++,time,zone,msg,type,repeat,active:true});
+  REMINDERS.sort((a,b)=>a.time.localeCompare(b.time));
+  document.getElementById('rem-msg-input').value='';
+  addLog('k',`[OK] Reminder baru: ${time} — ${msg}`);
+  showToast('ok','🔔','REMINDER DITAMBAHKAN',`${time} — ${msg}`,'');
+  renderReminderList();
+}
+function deleteReminder(id){
+  const idx=REMINDERS.findIndex(r=>r.id===id);
+  if(idx>=0){addLog('i',`[INFO] Reminder "${REMINDERS[idx].msg}" dihapus`);REMINDERS.splice(idx,1);}
+  renderReminderList();
+}
+function toggleReminder(id){
+  const r=REMINDERS.find(r=>r.id===id);
+  if(r)r.active=!r.active;
+  renderReminderList();
+}
+function renderReminderList(){
+  const el=document.getElementById('reminder-list');
+  if(!el)return;
+  if(REMINDERS.length===0){el.innerHTML='<div style="font-size:11px;color:var(--text3);text-align:center;padding:12px;">Belum ada reminder</div>';return;}
+  const icons={siram:'💧',cek:'🔍',pompa:'⚙️',laporan:'📋'};
+  el.innerHTML=REMINDERS.map(r=>`
+    <div class="rem-item" style="${!r.active?'opacity:0.5':''}">
+      <div class="rem-time">${r.time}</div>
+      <div class="rem-info">
+        <div class="rem-msg">${icons[r.type]||'🔔'} ${r.msg}</div>
+        <div class="rem-detail">Zona: ${r.zone==='SEMUA'?'Semua':r.zone} · ${r.repeat} · ${r.active?'<span style="color:var(--g1)">Aktif</span>':'<span style="color:var(--text3)">Nonaktif</span>'}</div>
+      </div>
+      <button class="sch-tog ${r.active?'on':''}" onclick="toggleReminder(${r.id})" style="flex-shrink:0"></button>
+      <button class="rem-del" onclick="deleteReminder(${r.id})">✕</button>
+    </div>`).join('');
+}
+function renderReminderNotifStatus(){
+  const el=document.getElementById('notif-status-card');
+  if(!el)return;
+  const perm=('Notification' in window)?Notification.permission:'unsupported';
+  const permLabel={granted:'<span style="color:var(--g1)">✓ Diizinkan</span>',denied:'<span style="color:var(--red)">✗ Ditolak</span>',default:'<span style="color:var(--amber)">⚠ Belum diset</span>',unsupported:'<span style="color:var(--text3)">Tidak didukung</span>'};
+  el.innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="zs-cell"><div class="zs-label">Browser Notif</div><div style="margin-top:4px;font-size:11px">${permLabel[perm]||permLabel.default}</div></div>
+      <div class="zs-cell"><div class="zs-label">Reminder Aktif</div><div class="zs-val ok">${REMINDERS.filter(r=>r.active).length}/${REMINDERS.length}</div></div>
+    </div>
+    ${perm!=='granted'?`<button class="btn-primary" style="margin-top:10px;width:100%" onclick="requestNotifPermission()">🔔 AKTIFKAN NOTIFIKASI</button>`:''}
+    <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:8px;line-height:1.6">Notifikasi akan muncul di browser saat reminder aktif. Pastikan halaman ini tetap terbuka.</div>`;
+}
+function openReminder(){document.getElementById('modal-reminder').classList.add('open');renderReminderList();renderReminderNotifStatus();}
+
+// ═══════════════════════════════════════════════════════
+// REPORT SYSTEM
+// ═══════════════════════════════════════════════════════
+function buildReportData(){
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const timeStr=now.toLocaleTimeString('id-ID');
+  const activeZ=ZONES.filter(z=>z.active);
+  const critZ=ZONES.filter(z=>z.ppStatus==='crit'||z.moisture<40);
+  const warnZ=ZONES.filter(z=>z.ppStatus==='warn');
+  const avgMoist=Math.round(ZONES.reduce((a,z)=>a+z.moisture,0)/ZONES.length);
+  return{dateStr,timeStr,activeZ,critZ,warnZ,avgMoist};
+}
+function openReport(){
+  document.getElementById('modal-report').classList.add('open');
+  const{dateStr,timeStr,activeZ,critZ,warnZ,avgMoist}=buildReportData();
+  document.getElementById('report-summary').innerHTML=`
+    <div class="card fade-up">
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:10px">${dateStr} · ${timeStr}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+        <div class="zs-cell"><div class="zs-label">Air Terpakai</div><div class="zs-val ok">${state.waterUsed.toFixed(1)} m³</div></div>
+        <div class="zs-cell"><div class="zs-label">Zona Aktif</div><div class="zs-val">${activeZ.length}/12</div></div>
+        <div class="zs-cell"><div class="zs-label">Rata Kelembaban</div><div class="zs-val ${avgMoist<50?'warn':'ok'}">${avgMoist}%</div></div>
+        <div class="zs-cell"><div class="zs-label">Zona Kritis</div><div class="zs-val ${critZ.length>0?'warn':'ok'}">${critZ.length} zona</div></div>
+        <div class="zs-cell"><div class="zs-label">Total Alert</div><div class="zs-val">${ALERTS.length}</div></div>
+        <div class="zs-cell"><div class="zs-label">Hemat Air</div><div class="zs-val ok">38%</div></div>
+      </div>
+    </div>`;
+  document.getElementById('report-zones').innerHTML=ZONES.map(z=>{
+    const col=z.moisture<40?'var(--red)':z.moisture<55?'var(--amber)':'var(--g1)';
+    return`<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--card);border:1px solid var(--border);border-radius:6px;margin-bottom:4px;">
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text3);min-width:28px">Z-${z.id}</div>
+      <div style="flex:1;font-size:11px;color:var(--text);padding:0 8px">${z.name}</div>
+      <div style="font-family:var(--mono);font-size:11px;color:${col};min-width:36px;text-align:right">${z.moisture}%</div>
+      <div style="font-size:10px;margin-left:8px;padding:2px 6px;background:${z.active?'var(--gdim)':'var(--border)'};color:${z.active?'var(--g1)':'var(--text3)'};border-radius:4px;font-family:var(--mono);">${z.active?'ON':'OFF'}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('report-alerts').innerHTML=ALERTS.slice(0,6).map(a=>`
+    <div style="display:flex;gap:8px;padding:7px 10px;background:var(--card);border-left:3px solid ${a.type==='crit'?'var(--red)':a.type==='warn'?'var(--amber)':a.type==='ok'?'var(--g1)':'var(--blue)'};border-radius:0 6px 6px 0;margin-bottom:4px;">
+      <span style="font-size:13px">${a.icon}</span>
+      <div><div style="font-size:11px;color:var(--text)">${a.msg}</div><div style="font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:2px">${a.time} · Zona ${a.zone}</div></div>
+    </div>`).join('');
+}
+function generateReportText(format){
+  const{dateStr,timeStr,activeZ,critZ,warnZ,avgMoist}=buildReportData();
+  if(format==='text'){
+    return`🌿 *LAPORAN IRIGASI FORESTFLOW*
+📍 Kalimantan Tengah — Blok HTI-07
+📅 ${dateStr}
+🕐 ${timeStr}
+
+📊 *RINGKASAN:*
+• Air terpakai: ${state.waterUsed.toFixed(1)} m³
+• Zona aktif: ${activeZ.length}/12
+• Rata kelembaban: ${avgMoist}%
+• Zona kritis: ${critZ.length>0?critZ.map(z=>'Z-'+z.id+'('+z.moisture+'%)').join(', '):'Tidak ada'}
+• Alert: ${ALERTS.filter(a=>a.type==='crit'||a.type==='warn').length} peringatan aktif
+
+⚡ *ZONA AKTIF:*
+${activeZ.map(z=>`• Z-${z.id} ${z.name}: ${z.moisture}% (target ${z.target}%)`).join('\n')}
+
+⚠️ *ALERT AKTIF:*
+${ALERTS.filter(a=>a.type!=='ok').slice(0,4).map(a=>`• ${a.msg}`).join('\n')}
+
+_Dikirim dari ForestFlow IMS v3.2_`;
+  } else if(format==='csv'){
+    let csv='Zona,Nama,Kelembaban(%),Target(%),Status,Debit(L/s),Spesies\n';
+    csv+=ZONES.map(z=>`${z.id},${z.name},${z.moisture},${z.target},${z.active?'AKTIF':'STANDBY'},${z.flow},${z.species}`).join('\n');
+    return csv;
+  } else {
+    return`LAPORAN DETAIL IRIGASI HTI\nForestFlow IMS v3.2 — ${dateStr} ${timeStr}\nLokasi: Kalimantan Tengah — Blok HTI-07\n${'='.repeat(50)}\n\nRINGKASAN OPERASIONAL\nAir Terpakai Hari Ini : ${state.waterUsed.toFixed(1)} m³\nZona Aktif           : ${activeZ.length} dari 12 zona\nRata-rata Kelembaban : ${avgMoist}%\nZona Kritis          : ${critZ.length} zona\nEfisiensi            : Hemat 38% vs konvensional\n\nDETAIL SEMUA ZONA\n${ZONES.map(z=>`Z-${z.id.padEnd?z.id.padEnd(2):z.id} ${z.name.padEnd?z.name.padEnd(22):z.name} ${z.moisture}% / ${z.target}% ${z.active?'[ON]':'[OFF]'}`).join('\n')}\n\nALERT & KEJADIAN\n${ALERTS.map(a=>`[${a.time}] ${a.type.toUpperCase().padEnd?a.type.toUpperCase().padEnd(4):a.type.toUpperCase()} Zona ${a.zone} — ${a.msg}`).join('\n')}\n\n--- ForestFlow IMS · Laporan Otomatis ---`;
+  }
+}
+function downloadReport(){
+  const format=document.getElementById('rpt-format').value;
+  const content=generateReportText(format);
+  const ext=format==='csv'?'csv':'txt';
+  const mime=format==='csv'?'text/csv':'text/plain';
+  const now=new Date();
+  const fname=`ForestFlow_Laporan_${now.getFullYear()}${(now.getMonth()+1).toString().padStart(2,'0')}${now.getDate().toString().padStart(2,'0')}_${now.getHours().toString().padStart(2,'0')}${now.getMinutes().toString().padStart(2,'0')}.${ext}`;
+  const blob=new Blob([content],{type:mime+';charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=fname;a.click();
+  URL.revokeObjectURL(url);
+  addLog('k',`[OK] Laporan diunduh: ${fname}`);
+  showToast('ok','📋','LAPORAN DIUNDUH',fname,'');
+}
+function copyReportWA(){
+  const content=generateReportText('text');
+  navigator.clipboard.writeText(content).then(()=>{
+    showToast('ok','📱','DISALIN!','Teks laporan siap ditempel di WhatsApp.','');
+    addLog('k','[OK] Laporan disalin ke clipboard');
+  }).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=content;
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    showToast('ok','📱','DISALIN!','Teks laporan siap ditempel di WhatsApp.','');
+  });
+}
+function generateAutoReport(){addLog('i','[INFO] Laporan harian otomatis digenerate');showToast('ok','📋','LAPORAN HARIAN','Laporan siap. Buka LAPORAN untuk kirim.','');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',e=>{['modal-reminder','modal-report'].forEach(id=>{const el=document.getElementById(id);if(e.target===el)el.classList.remove('open');});});
+
+// ═══════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════
+const ZONES=[
+  {id:'A',name:'Akasia Mangium',blok:'HTI-07A',area:320,sensors:8,moisture:58,target:65,active:true,species:'Acacia mangium',age:3,ppStatus:'ok',flow:48.5},
+  {id:'B',name:'Akasia Krassikarpa',blok:'HTI-07B',area:285,sensors:7,moisture:44,target:65,active:true,species:'Acacia crassicarpa',age:2,ppStatus:'warn',flow:42.0},
+  {id:'C',name:'Ekaliptus Utara',blok:'HTI-07C',area:410,sensors:10,moisture:71,target:70,active:false,species:'Eucalyptus pellita',age:4,ppStatus:'ok',flow:0},
+  {id:'D',name:'Ekaliptus Selatan',blok:'HTI-07D',area:390,sensors:9,moisture:39,target:65,active:true,species:'Eucalyptus pellita',age:4,ppStatus:'crit',flow:58.2},
+  {id:'E',name:'Jabon Putih',blok:'HTI-07E',area:180,sensors:5,moisture:62,target:60,active:false,species:'Neolamarckia cadamba',age:5,ppStatus:'ok',flow:0},
+  {id:'F',name:'Gmelina Blok F',blok:'HTI-07F',area:240,sensors:6,moisture:55,target:60,active:false,species:'Gmelina arborea',age:2,ppStatus:'ok',flow:0},
+  {id:'G',name:'Akasia Zona G',blok:'HTI-07G',area:300,sensors:8,moisture:48,target:65,active:false,species:'Acacia mangium',age:1,ppStatus:'warn',flow:0},
+  {id:'H',name:'Sengon Laut',blok:'HTI-07H',area:160,sensors:4,moisture:75,target:70,active:false,species:'Paraserianthes falcataria',age:6,ppStatus:'ok',flow:0},
+  {id:'I',name:'Merbau Blok I',blok:'HTI-07I',area:220,sensors:6,moisture:60,target:65,active:false,species:'Intsia bijuga',age:3,ppStatus:'ok',flow:0},
+  {id:'J',name:'Akasia Nurseri',blok:'HTI-07J',area:45,sensors:12,moisture:72,target:75,active:false,species:'Mixed seedlings',age:0,ppStatus:'ok',flow:0},
+  {id:'K',name:'Riparian Buffer',blok:'HTI-07K',area:130,sensors:4,moisture:82,target:80,active:false,species:'Mixed riparian',age:8,ppStatus:'ok',flow:0},
+  {id:'L',name:'Karet Blok L',blok:'HTI-07L',area:200,sensors:5,moisture:51,target:60,active:false,species:'Hevea brasiliensis',age:7,ppStatus:'ok',flow:0},
+];
+const SENSORS=[
+  {id:'SM-A01',name:'Kelembaban A-Barat',zone:'A',depth:'30cm',moisture:62,temp:28.4,ec:1.2,ph:6.1,ok:true},
+  {id:'SM-A02',name:'Kelembaban A-Timur',zone:'A',depth:'30cm',moisture:54,temp:28.8,ec:1.4,ph:6.0,ok:true},
+  {id:'SM-B01',name:'Kelembaban B-Utara',zone:'B',depth:'30cm',moisture:44,temp:29.1,ec:1.8,ph:5.9,ok:false},
+  {id:'SM-B02',name:'Kelembaban B-Selatan',zone:'B',depth:'60cm',moisture:48,temp:27.9,ec:1.6,ph:6.2,ok:true},
+  {id:'SM-D01',name:'Kelembaban D-Kritis',zone:'D',depth:'30cm',moisture:39,temp:31.2,ec:2.1,ph:5.7,ok:false},
+  {id:'SM-D02',name:'Kelembaban D-Tengah',zone:'D',depth:'60cm',moisture:42,temp:30.5,ec:1.9,ph:5.8,ok:false},
+  {id:'SM-C01',name:'Kelembaban C-Cukup',zone:'C',depth:'30cm',moisture:71,temp:27.2,ec:1.1,ph:6.4,ok:true},
+  {id:'SM-J01',name:'Nurseri Monitor',zone:'J',depth:'15cm',moisture:72,temp:26.8,ec:0.9,ph:6.8,ok:true},
+];
+const PUMPS=[
+  {id:'P-01',name:'Pompa Utama 1',station:'Stasiun Pompa A',flow:120,pressure:4.2,power:18.5,status:'running',runtime:4.5},
+  {id:'P-02',name:'Pompa Utama 2',station:'Stasiun Pompa A',flow:95,pressure:4.0,power:14.2,status:'running',runtime:4.5},
+  {id:'P-03',name:'Pompa Booster B',station:'Stasiun Pompa B',flow:80,pressure:3.8,power:12.0,status:'running',runtime:2.1},
+  {id:'P-04',name:'Pompa Backup',station:'Stasiun Pompa A',flow:0,pressure:0,power:0,status:'standby',runtime:0},
+  {id:'P-05',name:'Pompa Nurseri',station:'Nurseri HTI-07J',flow:15,pressure:2.5,power:3.2,status:'running',runtime:1.2},
+  {id:'P-06',name:'Pompa Drip D',station:'Zona D Kritis',flow:60,pressure:3.5,power:8.8,status:'running',runtime:0.5},
+];
+const SCHEDULES=[
+  {id:1,time:'05:30',name:'Irigasi Pagi Utama',zones:'A,B,C,D',duration:45,method:'Sprinkler',vol:320,on:true,next:'Besok'},
+  {id:2,time:'10:00',name:'Drip Nurseri',zones:'J',duration:30,method:'Drip',vol:18,on:true,next:'Besok'},
+  {id:3,time:'13:30',name:'Supplement Siang',zones:'D,B',duration:20,method:'Sprinkler',vol:148,on:false,next:'-'},
+  {id:4,time:'16:00',name:'Irigasi Sore',zones:'A,G,L',duration:35,method:'Sprinkler',vol:210,on:true,next:'Hari ini'},
+  {id:5,time:'19:00',name:'Malam Riparian',zones:'K',duration:15,method:'Drip',vol:25,on:true,next:'Hari ini'},
+  {id:6,time:'22:00',name:'Irigasi Malam',zones:'E,F,I',duration:40,method:'Sprinkler',vol:190,on:true,next:'Hari ini'},
+];
+const ALERTS=[
+  {type:'crit',icon:'🔴',msg:'Zona D kelembaban kritis (39%) — di bawah batas minimum 40%',time:'12:34:21',zone:'D'},
+  {type:'warn',icon:'🟡',msg:'Sensor SM-B01 mendeteksi salinitas tinggi EC=1.8 mS/cm',time:'11:52:08',zone:'B'},
+  {type:'warn',icon:'🟡',msg:'Pompa P-04 belum running >6 jam — cek kondisi backup pump',time:'10:15:44',zone:'-'},
+  {type:'info',icon:'🔵',msg:'SPI -0.8 menunjukkan kondisi agak kering di wilayah HTI-07',time:'09:00:00',zone:'ALL'},
+  {type:'ok',icon:'🟢',msg:'Zona C kelembaban optimal 71% — irigasi dihentikan otomatis',time:'08:42:17',zone:'C'},
+  {type:'ok',icon:'🟢',msg:'Jadwal pagi 05:30 selesai — 318.5 m³ tersalurkan',time:'06:18:02',zone:'A+B'},
+];
+let state={
+  mapView:'zone',waterUsed:318.5,activeZones:3,totalArea:1840,rainChance:20,rainSim:false,tick:0,
+  logs:[
+    {t:'12:34:21',type:'e',msg:'[ALERT] Zona D moisture kritis: 39%'},
+    {t:'12:30:00',type:'i',msg:'[INFO] Pompa P-06 dinyalakan — drip Zone D'},
+    {t:'11:52:08',type:'w',msg:'[WARN] Sensor SM-B01 EC tinggi: 1.8 mS/cm'},
+    {t:'10:00:00',type:'k',msg:'[OK] Jadwal drip nurseri dimulai'},
+    {t:'09:00:00',type:'i',msg:'[INFO] Update SPI: -0.8 (agak kering)'},
+    {t:'06:18:02',type:'k',msg:'[OK] Jadwal pagi selesai — 318.5 m³'},
+    {t:'05:30:00',type:'k',msg:'[OK] Jadwal irigasi pagi dimulai'},
+  ]
+};
+
+// ═══════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════
+function updateClock(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('id-ID');}
+setInterval(updateClock,1000); updateClock();
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+function showTab(side,tab){
+  const prefix=side==='left'?'ltab-':'rtab-';
+  const ppref=side==='left'?'lpanel-':'rpanel-';
+  document.querySelectorAll('[id^="'+prefix+'"]').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('[id^="'+ppref+'"]').forEach(el=>el.style.display='none');
+  const t=document.getElementById(prefix+tab), p=document.getElementById(ppref+tab);
+  if(t)t.classList.add('active'); if(p)p.style.display='';
+}
+
+// ═══════════════════════════════════════════════════════
+// WEATHER
+// ═══════════════════════════════════════════════════════
+function renderWeather(){
+  const fc=document.getElementById('wx-forecast');
+  const hours=['13:00','14:00','15:00','16:00','17:00','18:00'];
+  const temps=[32,33,31,29,27,26];
+  const icons=['☀️','🌤','⛅','🌦','🌧','🌧'];
+  const rains=[10,15,25,45,65,70];
+  fc.innerHTML=hours.map((h,i)=>`<div style="text-align:center;"><div style="font-size:9px;color:var(--text3);font-family:var(--mono)">${h}</div><div style="font-size:18px;margin:4px 0">${icons[i]}</div><div style="font-size:11px;font-weight:600">${temps[i]}°</div><div style="font-size:9px;color:var(--blue);font-family:var(--mono)">${rains[i]}%</div></div>`).join('');
+  const ndvi=[0.68,0.72,0.71,0.74,0.69,0.76,0.71,0.73,0.65,0.70,0.78,0.72];
+  document.getElementById('ndvi-bars').innerHTML=ndvi.map(v=>`<div class="ndvi-bar" style="height:${Math.round(v*50)}px;background:hsl(${Math.round(v*120)},80%,45%)"></div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// SENSORS
+// ═══════════════════════════════════════════════════════
+function renderSensors(){
+  const el=document.getElementById('sensor-list'); el.innerHTML='';
+  SENSORS.forEach(s=>{
+    const col=s.moisture<40?'var(--red)':s.moisture<55?'var(--amber)':'var(--g1)';
+    const cls=s.moisture<40?'crit':s.moisture<55?'warn':'';
+    el.innerHTML+=`<div class="sensor-card ${cls} fade-up">
+      <div class="sensor-led" style="background:${col};box-shadow:0 0 5px ${col}"></div>
+      <div class="sensor-info">
+        <div class="sensor-id">${s.id} · ${s.depth}</div>
+        <div class="sensor-name">${s.name}</div>
+        <div class="sensor-loc">Zona ${s.zone} · pH ${s.ph} · EC ${s.ec}</div>
+        <div class="moist-strip"><div class="moist-fill" style="width:${s.moisture}%;background:${col}"></div></div>
+      </div>
+      <div class="sensor-pct" style="color:${col}">${s.moisture}%</div>
+    </div>`;
+  });
+  document.getElementById('water-quality').innerHTML=`<div class="card fade-up"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;"><div class="wx-cell"><div class="wx-label">pH Air</div><div class="wx-val ok">6.8</div></div><div class="wx-cell"><div class="wx-label">EC</div><div class="wx-val">1.2</div></div><div class="wx-cell"><div class="wx-label">Turbiditas</div><div class="wx-val ok">3 NTU</div></div><div class="wx-cell"><div class="wx-label">DO</div><div class="wx-val ok">7.2</div></div><div class="wx-cell"><div class="wx-label">Nitrat</div><div class="wx-val warn">8 mg/L</div></div><div class="wx-cell"><div class="wx-label">Suhu Air</div><div class="wx-val">26°C</div></div></div><div style="font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:8px;">Sumber: Embung HTI-07 · Kapasitas: 2.400 m³ · Sisa: 78%</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// PUMPS
+// ═══════════════════════════════════════════════════════
+function renderPumps(){
+  const el=document.getElementById('pump-list'); el.innerHTML='';
+  PUMPS.forEach(p=>{
+    const col=p.status==='running'?'var(--g1)':p.status==='standby'?'var(--amber)':'var(--red)';
+    el.innerHTML+=`<div class="card fade-up" style="margin-bottom:6px;"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;"><div><div style="font-family:var(--mono);font-size:9px;color:var(--text3);">${p.id} · ${p.station}</div><div style="font-size:12px;font-weight:600;">${p.name}</div></div><div style="font-size:10px;padding:3px 8px;border-radius:4px;background:${p.status==='running'?'var(--gdim)':p.status==='standby'?'var(--ambdim)':'var(--reddim)'};color:${col};font-family:var(--mono);font-weight:700;">${p.status.toUpperCase()}</div></div><div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;"><div class="zs-cell"><div class="zs-label">Debit</div><div class="zs-val" style="color:${col}">${p.flow} L/s</div></div><div class="zs-cell"><div class="zs-label">Tekanan</div><div class="zs-val">${p.pressure} bar</div></div><div class="zs-cell"><div class="zs-label">Daya</div><div class="zs-val">${p.power} kW</div></div><div class="zs-cell"><div class="zs-label">Runtime</div><div class="zs-val">${p.runtime}h</div></div></div></div>`;
+  });
+  const pipes=[{name:'Pipa Utama A',psi:4.2,max:6},{name:'Pipa Distribusi B',psi:3.8,max:6},{name:'Lateral Zone D',psi:2.9,max:4},{name:'Drip Line J',psi:2.5,max:3.5}];
+  document.getElementById('pipe-pressure').innerHTML=pipes.map(p=>`<div class="sl-row" style="margin-bottom:6px;"><div style="font-size:10px;color:var(--text2);min-width:120px;">${p.name}</div><div class="zp-bar"><div class="zp-fill" style="width:${Math.round(p.psi/p.max*100)}%;background:${p.psi/p.max>0.85?'var(--amber)':'var(--g1)'}"></div></div><div style="font-family:var(--mono);font-size:10px;color:var(--text2);min-width:52px;text-align:right">${p.psi}/${p.max} bar</div></div>`).join('');
+  document.getElementById('power-stats').innerHTML=`<div class="wx-cell"><div class="wx-label">Total Daya</div><div class="wx-val warn">56.7 kW</div></div><div class="wx-cell"><div class="wx-label">Hari Ini</div><div class="wx-val">284 kWh</div></div><div class="wx-cell"><div class="wx-label">Biaya Est.</div><div class="wx-val">Rp 341K</div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════
+function renderConfig(){
+  const sliders=[{label:'Min Kelembaban',id:'sl1',min:20,max:70,val:40,unit:'%'},{label:'Max Kelembaban',id:'sl2',min:60,max:100,val:80,unit:'%'},{label:'Durasi Siram',id:'sl3',min:10,max:120,val:45,unit:' mnt'},{label:'Interval Sensor',id:'sl4',min:1,max:30,val:15,unit:' mnt'},{label:'Debit Target',id:'sl5',min:10,max:200,val:80,unit:' L/s'},{label:'SPI Threshold',id:'sl6',min:-3,max:0,val:-1,unit:''}];
+  document.getElementById('config-sliders').innerHTML=sliders.map(s=>`<div class="sl-row"><span class="sl-label">${s.label}</span><input type="range" min="${s.min}" max="${s.max}" value="${s.val}" oninput="document.getElementById('sv${s.id}').textContent=this.value+'${s.unit}'"><span class="sl-val" id="sv${s.id}">${s.val}${s.unit}</span></div>`).join('');
+  const modes=['AUTO (AI-driven)','SEMI AUTO','MANUAL','DARURAT OFF'];
+  document.getElementById('op-modes').innerHTML=modes.map((m,i)=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;${i<modes.length-1?'border-bottom:1px solid var(--border);':''}"><div style="font-size:11px;font-weight:${i===0?600:400}">${m}</div><div style="width:14px;height:14px;border-radius:50%;border:2px solid ${i===0?'var(--g1)':'var(--border2)'};background:${i===0?'var(--g1)':'transparent'};cursor:pointer" onclick="selectMode(${i})"></div></div>`).join('');
+  document.getElementById('efficiency-settings').innerHTML=`<div class="sl-row"><span class="sl-label">Target Hemat</span><input type="range" min="10" max="60" value="38" oninput="document.getElementById('svsave').textContent=this.value+'%'"><span class="sl-val" id="svsave">38%</span></div><div style="font-size:10px;color:var(--text2);margin-top:8px;line-height:1.6">Model AI menggunakan data NDVI, SPI, evapotranspirasi, dan prakiraan cuaca untuk mengoptimasi jadwal irigasi secara adaptif.</div>`;
+}
+function selectMode(i){
+  document.querySelectorAll('#op-modes > div > div:last-child').forEach((el,j)=>{el.style.background=j===i?'var(--g1)':'transparent';el.style.borderColor=j===i?'var(--g1)':'var(--border2)';});
+}
+
+// ═══════════════════════════════════════════════════════
+// ZONE CARDS
+// ═══════════════════════════════════════════════════════
+function renderZones(){
+  const el=document.getElementById('zone-cards'); el.innerHTML=''; let active=0;
+  ZONES.forEach(z=>{
+    if(z.active)active++;
+    const cls=z.active?'active':z.ppStatus==='crit'?'crit':z.ppStatus==='warn'?'warn':'';
+    const mcol=z.moisture<40?'var(--red)':z.moisture<55?'var(--amber)':'var(--g1)';
+    const pct=Math.round(z.moisture/z.target*100);
+    el.innerHTML+=`<div class="zone-card ${cls} fade-up" id="zcard-${z.id}">
+      <div class="zone-hdr">
+        <div class="zone-id">Z-${z.id}</div>
+        <div class="zone-meta"><div class="zone-name">${z.name}</div><div class="zone-sub">${z.blok} · ${z.area} ha · ${z.sensors} sensor</div></div>
+        <button class="zone-toggle ${z.active?'on':''}" onclick="toggleZone('${z.id}')"></button>
+      </div>
+      <div class="zone-stats-row">
+        <div class="zs-cell"><div class="zs-label">Kelembaban</div><div class="zs-val" style="color:${mcol}">${z.moisture}%</div></div>
+        <div class="zs-cell"><div class="zs-label">Target</div><div class="zs-val">${z.target}%</div></div>
+        <div class="zs-cell"><div class="zs-label">Debit</div><div class="zs-val">${z.flow>0?z.flow+' L/s':'—'}</div></div>
+      </div>
+      <div class="zone-progress">
+        <div class="zp-row"><div class="zp-label">Kelembaban</div><div class="zp-bar"><div class="zp-fill" style="width:${z.moisture}%;background:${mcol}"></div></div><div class="zp-val" style="color:${mcol}">${z.moisture}%</div></div>
+        <div class="zp-row"><div class="zp-label">Target %</div><div class="zp-bar"><div class="zp-fill" style="width:${Math.min(100,pct)}%;background:var(--blue)"></div></div><div class="zp-val" style="color:var(--blue)">${pct}%</div></div>
+      </div>
+      <div style="font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:6px;">${z.species} · Umur ${z.age} thn</div>
+    </div>`;
+  });
+  document.getElementById('top-zones').textContent=active+'/12';
+  document.getElementById('s-zones').textContent=active+'/12';
+}
+function toggleZone(id){
+  const z=ZONES.find(z=>z.id===id); if(!z)return;
+  z.active=!z.active;
+  if(z.active){z.flow=Math.round(30+Math.random()*40);addLog('k',`[OK] Zona ${id} irigasi dimulai — ${z.flow} L/s`);}
+  else{z.flow=0;addLog('i',`[INFO] Zona ${id} dihentikan`);}
+  renderZones(); drawMap(); updateTopStats();
+}
+
+// ═══════════════════════════════════════════════════════
+// SCHEDULES
+// ═══════════════════════════════════════════════════════
+function renderSchedules(){
+  const el=document.getElementById('schedule-list'); el.innerHTML='';
+  SCHEDULES.forEach((s,i)=>{
+    el.innerHTML+=`<div class="sch-item fade-up"><div class="sch-time">${s.time}</div><div class="sch-info"><div style="display:flex;align-items:center;gap:6px;"><div class="sch-name">${s.name}</div><div class="sch-badge ${s.on?'badge-ok':'badge-off'}">${s.next}</div></div><div class="sch-detail">Zona: ${s.zones} · ${s.duration} mnt · ${s.method} · ${s.vol} m³</div></div><button class="sch-tog ${s.on?'on':''}" onclick="toggleSch(${i})"></button></div>`;
+  });
+  document.getElementById('schedule-config').innerHTML=`<div style="font-size:11px;color:var(--text2);margin-bottom:10px;line-height:1.6">Jadwal dioptimasi otomatis berdasarkan prediksi cuaca 24 jam, data NDVI, dan kebutuhan air tanaman per spesies.</div><div class="sl-row"><span class="sl-label">Buffer Hujan</span><input type="range" min="30" max="90" value="60" oninput="document.getElementById('svrn').textContent=this.value+'%'"><span class="sl-val" id="svrn">60%</span></div><div style="font-size:9px;color:var(--text3);font-family:var(--mono);margin-top:6px;">Irigasi ditunda otomatis jika peluang hujan melampaui threshold</div>`;
+}
+function toggleSch(i){
+  SCHEDULES[i].on=!SCHEDULES[i].on;
+  addLog(SCHEDULES[i].on?'k':'w',`[${SCHEDULES[i].on?'OK':'WARN'}] Jadwal "${SCHEDULES[i].name}" ${SCHEDULES[i].on?'diaktifkan':'dinonaktifkan'}`);
+  renderSchedules();
+}
+
+// ═══════════════════════════════════════════════════════
+// ALERTS
+// ═══════════════════════════════════════════════════════
+function renderAlerts(){
+  document.getElementById('alert-list').innerHTML=ALERTS.map(a=>`<div class="alert-item ${a.type} fade-up"><div class="ai-icon">${a.icon}</div><div><div class="ai-msg">${a.msg}</div><div class="ai-time">${a.time} · Zona ${a.zone}</div></div></div>`).join('');
+  document.getElementById('alert-count').textContent=ALERTS.filter(a=>a.type==='crit'||a.type==='warn').length+' ALERT';
+}
+
+// ═══════════════════════════════════════════════════════
+// LOG
+// ═══════════════════════════════════════════════════════
+function addLog(type,msg){
+  const t=new Date().toLocaleTimeString('id-ID');
+  state.logs.unshift({t,type,msg});
+  if(state.logs.length>50)state.logs.pop();
+  renderLog();
+}
+function renderLog(){
+  const el=document.getElementById('log-terminal');
+  if(!el)return;
+  el.innerHTML=state.logs.map(l=>`<div><span class="lt">[${l.t}]</span> <span class="l${l.type}">${l.msg}</span></div>`).join('');
+  const ds=document.getElementById('daily-summary');
+  if(ds)ds.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><div class="wx-cell"><div class="wx-label">Total Sesi</div><div class="wx-val">12</div></div><div class="wx-cell"><div class="wx-label">Air Terpakai</div><div class="wx-val ok">${state.waterUsed.toFixed(1)} m³</div></div><div class="wx-cell"><div class="wx-label">Uptime Pompa</div><div class="wx-val">8.3 jam</div></div><div class="wx-cell"><div class="wx-label">Alert Kritis</div><div class="wx-val warn">1</div></div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// MAP CANVAS
+// ═══════════════════════════════════════════════════════
+const ZONE_RECTS=[
+  {id:'A',x:30,y:30,w:220,h:140},{id:'B',x:260,y:30,w:180,h:140},
+  {id:'C',x:450,y:30,w:200,h:140},{id:'D',x:30,y:185,w:180,h:160},
+  {id:'E',x:220,y:185,w:140,h:160},{id:'F',x:370,y:185,w:140,h:160},
+  {id:'G',x:520,y:185,w:132,h:160},{id:'H',x:30,y:360,w:160,h:120},
+  {id:'I',x:200,y:360,w:170,h:120},{id:'J',x:380,y:360,w:100,h:120},
+  {id:'K',x:490,y:360,w:80,h:120},{id:'L',x:580,y:360,w:72,h:120},
+];
+const PIPE_ROUTES=[
+  {x1:140,y1:170,x2:140,y2:185},{x1:350,y1:170,x2:310,y2:185},
+  {x1:550,y1:170,x2:440,y2:185},{x1:300,y1:185,x2:300,y2:180},
+  {x1:120,y1:345,x2:120,y2:360},{x1:285,y1:345,x2:285,y2:360},
+  {x1:430,y1:345,x2:430,y2:360},{x1:30,y1:265,x2:650,y2:265},
+  {x1:340,y1:30,x2:340,y2:25},{x1:340,y1:25,x2:30,y2:25},{x1:340,y1:25,x2:660,y2:25},
+];
+let animFrame=0;
+function drawMap(){
+  const canvas=document.getElementById('map-canvas');
+  const rect=canvas.parentElement.getBoundingClientRect();
+  canvas.width=rect.width; canvas.height=rect.height;
+  const ctx=canvas.getContext('2d');
+  const scaleX=rect.width/680, scaleY=rect.height/510;
+  const sc=Math.min(scaleX,scaleY);
+  const offX=(rect.width-680*sc)/2, offY=(rect.height-510*sc)/2;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save(); ctx.translate(offX,offY); ctx.scale(sc,sc);
+  ctx.fillStyle='#0a1410'; ctx.fillRect(0,0,680,510);
+  ctx.strokeStyle='rgba(0,230,118,0.04)'; ctx.lineWidth=1;
+  for(let x=0;x<680;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,510);ctx.stroke();}
+  for(let y=0;y<510;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(680,y);ctx.stroke();}
+  if(state.mapView==='pipe'||state.mapView==='zone'){
+    ctx.strokeStyle='rgba(0,230,118,0.2)'; ctx.lineWidth=2;
+    PIPE_ROUTES.forEach(p=>{ctx.beginPath();ctx.moveTo(p.x1,p.y1);ctx.lineTo(p.x2,p.y2);ctx.stroke();});
+    const activeZ=ZONES.filter(z=>z.active);
+    if(activeZ.length>0){
+      ctx.strokeStyle='rgba(0,230,118,0.7)'; ctx.lineWidth=1.5;
+      ctx.setLineDash([4,6]); ctx.lineDashOffset=-animFrame*0.4;
+      PIPE_ROUTES.forEach(p=>{ctx.beginPath();ctx.moveTo(p.x1,p.y1);ctx.lineTo(p.x2,p.y2);ctx.stroke();});
+      ctx.setLineDash([]);
+    }
+  }
+  ZONE_RECTS.forEach(zr=>{
+    const z=ZONES.find(z=>z.id===zr.id); if(!z)return;
+    let fillColor,strokeColor,alpha=0.08;
+    if(state.mapView==='moisture'){
+      const m=z.moisture;
+      if(m<40){fillColor='#ff3d00';strokeColor='rgba(255,61,0,0.6)';}
+      else if(m<55){fillColor='#ffab00';strokeColor='rgba(255,171,0,0.5)';}
+      else if(m<70){fillColor='#00e676';strokeColor='rgba(0,230,118,0.5)';}
+      else{fillColor='#40c4ff';strokeColor='rgba(64,196,255,0.5)';}
+      alpha=0.18;
+    } else if(state.mapView==='ndvi'){
+      const ndvi=[0.68,0.72,0.71,0.74,0.69,0.76,0.71,0.73,0.65,0.70,0.78,0.72];
+      const i='ABCDEFGHIJKL'.indexOf(zr.id);
+      const v=ndvi[i]||0.7; const g=Math.round(v*255);
+      fillColor=`rgb(0,${g},${Math.round(g*0.3)})`; strokeColor=`rgba(0,${g},0,0.5)`; alpha=0.25;
+    } else {
+      fillColor=z.active?'#00e676':z.ppStatus==='crit'?'#ff3d00':z.ppStatus==='warn'?'#ffab00':'#2e4a34';
+      strokeColor=z.active?'rgba(0,230,118,0.8)':z.ppStatus==='crit'?'rgba(255,61,0,0.6)':z.ppStatus==='warn'?'rgba(255,171,0,0.5)':'rgba(46,74,52,0.4)';
+      alpha=z.active?0.15:0.05;
+    }
+    ctx.fillStyle=fillColor+Math.round(alpha*255).toString(16).padStart(2,'0');
+    ctx.strokeStyle=strokeColor; ctx.lineWidth=z.active?2:1;
+    ctx.beginPath(); ctx.roundRect(zr.x,zr.y,zr.w,zr.h,6); ctx.fill(); ctx.stroke();
+    if(z.active&&state.mapView!=='ndvi'){
+      ctx.shadowColor='#00e676'; ctx.shadowBlur=12;
+      ctx.strokeStyle='rgba(0,230,118,0.5)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.roundRect(zr.x+1,zr.y+1,zr.w-2,zr.h-2,5); ctx.stroke();
+      ctx.shadowBlur=0;
+    }
+    ctx.fillStyle=z.active?'#00e676':z.ppStatus==='crit'?'#ff3d00':z.ppStatus==='warn'?'#ffab00':'#6b8f72';
+    ctx.font='bold 11px "Space Mono"'; ctx.textAlign='center';
+    ctx.fillText('Z-'+zr.id,zr.x+zr.w/2,zr.y+16);
+    if(state.mapView==='moisture'){
+      ctx.fillStyle=z.moisture<40?'#ff5722':z.moisture<55?'#ffab00':'#d4ead9';
+      ctx.font='bold 14px Outfit';
+      ctx.fillText(z.moisture+'%',zr.x+zr.w/2,zr.y+zr.h/2+2);
+    } else if(state.mapView==='ndvi'){
+      const i='ABCDEFGHIJKL'.indexOf(zr.id);
+      const ndv=[0.68,0.72,0.71,0.74,0.69,0.76,0.71,0.73,0.65,0.70,0.78,0.72];
+      ctx.fillStyle='#d4ead9'; ctx.font='bold 13px Outfit';
+      ctx.fillText((ndv[i]||0.7).toFixed(2),zr.x+zr.w/2,zr.y+zr.h/2+2);
+    } else {
+      ctx.fillStyle='rgba(212,234,217,0.6)'; ctx.font='10px Outfit';
+      const shortName=z.name.length>14?z.name.substring(0,13)+'…':z.name;
+      ctx.fillText(shortName,zr.x+zr.w/2,zr.y+zr.h/2);
+      ctx.fillStyle='rgba(107,143,114,0.8)'; ctx.font='9px Space Mono';
+      ctx.fillText(z.area+' ha',zr.x+zr.w/2,zr.y+zr.h/2+14);
+    }
+    if(z.active&&state.mapView==='zone'){
+      const spX=zr.x+zr.w/2, spY=zr.y+zr.h-20;
+      const r=(animFrame%30)/30;
+      ctx.beginPath(); ctx.arc(spX,spY,3,0,Math.PI*2);
+      ctx.fillStyle='#00e676'; ctx.fill();
+      ctx.beginPath(); ctx.arc(spX,spY,3+r*15,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(0,230,118,${0.6-r*0.6})`; ctx.lineWidth=1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(spX,spY,3+r*8,0,Math.PI*2);
+      ctx.strokeStyle=`rgba(0,230,118,${0.4-r*0.4})`; ctx.stroke();
+    }
+  });
+  // Reservoir
+  ctx.fillStyle='rgba(64,196,255,0.15)'; ctx.strokeStyle='rgba(64,196,255,0.5)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.roundRect(295,460,90,40,6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#40c4ff'; ctx.font='bold 10px Space Mono'; ctx.textAlign='center';
+  ctx.fillText('EMBUNG',340,476); ctx.fillStyle='rgba(64,196,255,0.7)';
+  ctx.font='9px Outfit'; ctx.fillText('78% · 1.872 m³',340,488);
+  // Legend for moisture view
+  if(state.mapView==='moisture'){
+    const lex=10,ley=10;
+    ctx.fillStyle='rgba(10,20,16,0.9)'; ctx.beginPath(); ctx.roundRect(lex,ley,120,85,4); ctx.fill();
+    ctx.strokeStyle='rgba(0,230,118,0.2)'; ctx.lineWidth=0.5; ctx.stroke();
+    ctx.font='bold 9px Space Mono'; ctx.fillStyle='#6b8f72'; ctx.textAlign='left';
+    ctx.fillText('KELEMBABAN TANAH',lex+8,ley+14);
+    [{c:'#ff3d00',l:'< 40% Kritis'},{c:'#ffab00',l:'40-55% Rendah'},{c:'#00e676',l:'55-70% Optimal'},{c:'#40c4ff',l:'> 70% Tinggi'}].forEach((item,i)=>{
+      ctx.fillStyle=item.c; ctx.beginPath(); ctx.arc(lex+14,ley+26+i*14,4,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#d4ead9'; ctx.font='9px Outfit'; ctx.fillText(item.l,lex+24,ley+30+i*14);
+    });
+  }
+  ctx.restore(); animFrame++;
+}
+function setMapView(v){
+  state.mapView=v;
+  document.querySelectorAll('[id^="mv-"]').forEach(el=>el.classList.remove('active'));
+  document.getElementById('mv-'+v).classList.add('active');
+  drawMap();
+}
+
+// ═══════════════════════════════════════════════════════
+// CONTROLS
+// ═══════════════════════════════════════════════════════
+function siramSemua(){
+  if(state.rainChance>60){addLog('w','[WARN] Ditunda — peluang hujan '+state.rainChance+'%');showToast('warn','🌧','DITUNDA','Peluang hujan terlalu tinggi untuk irigasi.','');return;}
+  ZONES.forEach(z=>{z.active=true;z.flow=Math.round(30+Math.random()*50);});
+  addLog('k','[OK] Semua 12 zona irigasi dimulai');
+  state.waterUsed+=Math.round(200+Math.random()*100);
+  showToast('ok','💧','SIRAM SEMUA','12 zona irigasi diaktifkan.','');
+  renderZones(); drawMap(); updateTopStats();
+}
+function stopSemua(){
+  ZONES.forEach(z=>{z.active=false;z.flow=0;});
+  addLog('i','[INFO] Semua zona dihentikan manual');
+  showToast('ok','■','STOP SEMUA','Semua zona irigasi dihentikan.','');
+  renderZones(); drawMap(); updateTopStats();
+}
+function emergencyStop(){
+  ZONES.forEach(z=>{z.active=false;z.flow=0;});
+  PUMPS.forEach(p=>{if(p.status==='running'){p.status='standby';p.flow=0;}});
+  addLog('e','[ERROR] EMERGENCY STOP — semua sistem dimatikan');
+  ALERTS.unshift({type:'crit',icon:'🔴',msg:'EMERGENCY STOP diaktifkan oleh operator',time:new Date().toLocaleTimeString('id-ID'),zone:'ALL'});
+  showToast('crit','⚠','EMERGENCY STOP','Semua sistem irigasi dan pompa dimatikan!','');
+  renderZones(); renderAlerts(); renderPumps(); drawMap(); updateTopStats();
+}
+function simulateRain(){
+  state.rainChance=75; state.rainSim=true; startRainAnim();
+  document.getElementById('wx-rain').textContent='75%';
+  document.getElementById('wx-rain').className='wx-val warn';
+  document.getElementById('wx-rain-bar').style.width='75%';
+  document.getElementById('wx-icon').textContent='🌧';
+  document.getElementById('wx-desc').textContent='Hujan lebat';
+  document.getElementById('wx-temp').textContent='24';
+  document.getElementById('wx-humid').textContent='95%';
+  document.getElementById('wx-auto-msg').textContent='Irigasi ditunda — curah hujan terdeteksi';
+  document.getElementById('wx-auto-status').children[0].style.background='var(--amber)';
+  ZONES.forEach(z=>{z.active=false;z.flow=0;z.moisture=Math.min(90,z.moisture+15);});
+  SENSORS.forEach(s=>{s.moisture=Math.min(92,s.moisture+15);});
+  addLog('i','[INFO] Hujan terdeteksi — semua irigasi ditunda otomatis');
+  addLog('k','[OK] Kelembaban tanah meningkat pasca hujan');
+  ALERTS.unshift({type:'info',icon:'🔵',msg:'Hujan lebat terdeteksi — sistem auto-standby diaktifkan',time:new Date().toLocaleTimeString('id-ID'),zone:'ALL'});
+  showToast('warn','🌧','HUJAN TERDETEKSI','Semua irigasi ditunda otomatis — peluang hujan 75%','');
+  renderZones(); renderSensors(); renderAlerts(); drawMap(); updateTopStats();
+  setTimeout(()=>{
+    state.rainChance=20; state.rainSim=false; stopRainAnim();
+    document.getElementById('wx-rain').textContent='20%';
+    document.getElementById('wx-rain').className='wx-val ok';
+    document.getElementById('wx-rain-bar').style.width='20%';
+    document.getElementById('wx-icon').textContent='☀️';
+    document.getElementById('wx-desc').textContent='Cerah berawan';
+    document.getElementById('wx-temp').textContent='32';
+    document.getElementById('wx-humid').textContent='68%';
+    document.getElementById('wx-auto-msg').textContent='Kondisi membaik — irigasi siap dilanjutkan';
+    document.getElementById('wx-auto-status').children[0].style.background='var(--g1)';
+    addLog('k','[OK] Cuaca membaik — sistem siap kembali');
+    showToast('ok','☀️','CUACA MEMBAIK','Irigasi siap dilanjutkan sesuai jadwal','');
+  },10000);
+}
+function updateTopStats(){
+  const active=ZONES.filter(z=>z.active).length;
+  document.getElementById('top-zones').textContent=active+'/12';
+  document.getElementById('s-zones').textContent=active+'/12';
+  document.getElementById('top-water').textContent=state.waterUsed.toFixed(1)+' m³';
+  document.getElementById('s-water').textContent=state.waterUsed.toFixed(1);
+}
+
+// ═══════════════════════════════════════════════════════
+// SIMULATION LOOP
+// ═══════════════════════════════════════════════════════
+function simulate(){
+  state.tick++;
+  ZONES.forEach(z=>{
+    if(z.active){
+      z.moisture=Math.min(92,z.moisture+0.05);
+      state.waterUsed+=z.flow*0.001;
+      if(z.moisture>=z.target+5){
+        z.active=false; z.flow=0;
+        addLog('k',`[OK] Zona ${z.id} optimal (${Math.round(z.moisture)}%) — irigasi dihentikan`);
+        ALERTS.unshift({type:'ok',icon:'🟢',msg:`Zona ${z.id} mencapai target kelembaban ${Math.round(z.moisture)}%`,time:new Date().toLocaleTimeString('id-ID'),zone:z.id});
+      }
+    } else if(!state.rainSim){
+      z.moisture=Math.max(20,z.moisture-0.02);
+      if(z.moisture<=35&&!z.active){
+        z.active=true; z.flow=Math.round(35+Math.random()*45);
+        addLog('w',`[WARN] Zona ${z.id} kering (${Math.round(z.moisture)}%) — irigasi otomatis`);
+        ALERTS.unshift({type:'warn',icon:'🟡',msg:`Zona ${z.id} auto-irigasi karena kelembaban ${Math.round(z.moisture)}%`,time:new Date().toLocaleTimeString('id-ID'),zone:z.id});
+        if(ALERTS.length>10)ALERTS.pop();
+      }
+    }
+  });
+  SENSORS.forEach(s=>{
+    const z=ZONES.find(z=>z.id===s.zone);
+    if(z&&z.active)s.moisture=Math.min(90,s.moisture+0.04);
+    else if(!state.rainSim)s.moisture=Math.max(22,s.moisture-0.02);
+  });
+  if(state.tick%20===0){renderZones();renderSensors();renderLog();renderAlerts();updateTopStats();}
+  drawMap();
+  requestAnimationFrame(simulate);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+function init(){
+  renderWeather(); renderSensors(); renderPumps(); renderConfig();
+  renderZones(); renderSchedules(); renderAlerts(); renderLog();
+  window.addEventListener('resize',()=>drawMap());
+  requestAnimationFrame(simulate);
+  setInterval(checkReminders,1000);
+  if('Notification' in window && Notification.permission==='default'){
+    setTimeout(()=>document.getElementById('notif-banner').classList.add('show'),2000);
+  }
+  setTimeout(()=>showToast('ok','🌿','FORESTFLOW IMS','Sistem aktif. 3 zona sedang irigasi.',''),1000);
+}
+init();
+</script>
+</body>
+</html>
